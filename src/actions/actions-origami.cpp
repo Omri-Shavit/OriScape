@@ -11,8 +11,10 @@
 #include <glibmm/i18n.h>
 
 #include "desktop.h"
+#include "document.h"
 #include "inkscape-application.h"
 #include "inkscape-window.h"
+#include "origami-dash.h"
 #include "origami-fold.h"
 #include "origami-tools.h"
 
@@ -39,6 +41,11 @@ std::vector<std::vector<Glib::ustring>> const win_origami_actions = {
 
 void add_actions_origami(InkscapeWindow *win)
 {
+    // Fold lines are refitted to their lengths on every change, whichever tool made it.
+    if (auto const desktop = win->get_desktop()) {
+        Inkscape::Origami::watch_fold_dashes(desktop->getDocument());
+    }
+
     win->add_action("origami-add-step", sigc::bind(sigc::ptr_fun(&origami_add_step), win->get_desktop()));
     win->add_action("origami-apply-fold", sigc::bind(sigc::ptr_fun(&origami_apply_fold), win->get_desktop()));
 
