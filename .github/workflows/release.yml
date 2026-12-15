@@ -6,12 +6,20 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'windows, linux, macos or all'
+        default: all
+      tag:
+        description: 'Release tag to attach results to (e.g. v0.1.0); empty = build only'
+        default: ''
 
 permissions:
   contents: write
 
 jobs:
   windows:
+    if: ${{ inputs.platform == '' || inputs.platform == 'all' || inputs.platform == 'windows' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +52,7 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}" -replace '^v',''
+          $v = "${{ inputs.tag || github.ref_name }}" -replace '^v',''
           if ($v -notmatch '^\d') { $v = '0.0.0' }
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DSourceDir=$PWD\install" /O"$PWD\out" distribution\windows\oriscape.iss
@@ -52,6 +60,7 @@ jobs:
         with: { name: windows, path: out/*.exe }
 
   linux:
+    if: ${{ inputs.platform == '' || inputs.platform == 'all' || inputs.platform == 'linux' }}
     runs-on: ubuntu-22.04
     continue-on-error: true   # experimental: not yet verified
     steps:
@@ -73,7 +82,7 @@ jobs:
           DESTDIR="$PWD/AppDir" cmake --install build
       - name: AppImage
         run: |
-          v="${GITHUB_REF_NAME#v}"; case "$v" in [0-9]*) ;; *) v=0.0.0;; esac
+          v="${{ inputs.tag || github.ref_name }}"; v="${v#v}"; case "$v" in [0-9]*) ;; *) v=0.0.0;; esac
           echo "$v" > AppDir/version.txt
           install -m755 distribution/unix/oriscape-update-check.sh AppDir/usr/bin/
           install -m755 distribution/linux/AppRun AppDir/AppRun
@@ -96,6 +105,7 @@ jobs:
         with: { name: linux, path: out/*.AppImage }
 
   macos:
+    if: ${{ inputs.platform == '' || inputs.platform == 'all' || inputs.platform == 'macos' }}
     runs-on: macos-14
     continue-on-error: true   # experimental: not yet verified
     steps:
@@ -113,7 +123,7 @@ jobs:
           cmake --install build
       - name: App bundle and dmg
         run: |
-          v="${GITHUB_REF_NAME#v}"; case "$v" in [0-9]*) ;; *) v=0.0.0;; esac
+          v="${{ inputs.tag || github.ref_name }}"; v="${v#v}"; case "$v" in [0-9]*) ;; *) v=0.0.0;; esac
           APP=OriScape.app; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp -R install/bin install/share "$APP/Contents/Resources/"
           mkdir -p "$APP/Contents/Resources/lib"
@@ -143,12 +153,13 @@ jobs:
 
   release:
     needs: [windows, linux, macos]
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' }}
+    if: ${{ always() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') && (needs.windows.result == 'success' || needs.linux.result == 'success' || needs.macos.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*
           generate_release_notes: true
