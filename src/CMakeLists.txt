@@ -51,6 +51,7 @@ set(inkscape_SRC
   object-hierarchy.cpp
   object-snapper.cpp
   oklab.cpp
+  origami-bisect.cpp
   origami-dash.cpp
   origami-fold.cpp
   origami-tools.cpp
@@ -144,6 +145,7 @@ set(inkscape_SRC
   object-snapper.h
   oklab.h
   origami-detail.h
+  origami-bisect.h
   origami-dash.h
   origami-fold.h
   origami-tools.h

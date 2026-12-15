@@ -32,6 +32,7 @@
 #include "object/sp-item.h"
 #include "object/sp-root.h"
 #include "object/sp-shape.h"
+#include "origami-bisect.h"
 #include "origami-detail.h"
 #include "path/path-boolop.h"
 #include "selection.h"
@@ -671,6 +672,7 @@ void run(Fold &f, bool flap_is_right)
 void apply_fold(SPDesktop *desktop)
 {
     cancel_fold();
+    cancel_bisector();
     if (!desktop) {
         return;
     }

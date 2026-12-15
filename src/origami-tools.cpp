@@ -30,6 +30,7 @@
 #include "object/sp-page.h"
 #include "object/sp-root.h"
 #include "object/sp-use.h"
+#include "origami-bisect.h"
 #include "origami-detail.h"
 #include "origami-fold.h"
 #include "page-manager.h"
@@ -119,6 +120,7 @@ Resources const &resources()
 struct State
 {
     Tool const *active = nullptr;
+    Tool const *last_line = nullptr; ///< the last of the line tools to be picked
     SPCSSAttr *applied = nullptr; ///< the active tool's style as written to the desktop
     Inkscape::XML::Node const *named = nullptr; ///< the path name_new_path() last named
     SPGroup *named_step = nullptr;              ///< and the step it belongs in
@@ -520,12 +522,17 @@ void set_tool_color(SPDesktop *desktop, Tool const &tool, std::string const &col
 void pick(SPDesktop *desktop, Tool const *tool)
 {
     cancel_fold(); // reaching for a tool is not the click the fold command is waiting for
+    cancel_bisector(); // nor the one a bisector is
     auto &s = state();
     if (s.applied) {
         sp_repr_css_attr_unref(s.applied);
         s.applied = nullptr;
     }
     s.active = tool;
+    if (tool && (tool->key == "valley" || tool->key == "mountain" || tool->key == "smallValley" ||
+                 tool->key == "smallMountain" || tool->key == "crease")) {
+        s.last_line = tool;
+    }
     set_message(nullptr, nullptr);
 
     if (!tool || !desktop) {
@@ -691,9 +698,49 @@ SPGroup *add_step(SPDesktop *desktop)
     return step;
 }
 
+Tool const *last_line_tool()
+{
+    auto const &s = state();
+    return s.last_line ? s.last_line : tool_by_key("valley");
+}
+
+void add_line(SPDesktop *desktop, Tool const &tool, Geom::Point const &from, Geom::Point const &to)
+{
+    if (!desktop) {
+        return;
+    }
+    auto doc = desktop->getDocument();
+    SPItem *container = current_step(desktop, true);
+    if (!container) {
+        container = desktop->layerManager().currentLayer();
+    }
+    ensure_defs_for_style(doc, tool.style);
+
+    auto const to_container = container->i2doc_affine().inverse();
+    Geom::Path path(from * to_container);
+    path.appendNew<Geom::LineSegment>(to * to_container);
+
+    auto repr = doc->getReprDoc()->createElement("svg:path");
+    repr->setAttribute("d", sp_svg_write_path(Geom::PathVector(path)));
+    // Tool styles are in px, so their lengths need the container's user units.
+    SPCSSAttr *css = sp_repr_css_attr_new();
+    sp_repr_css_attr_add_from_string(css, tool.style.c_str());
+    if (double const ex = to_container.descrim(); ex != 0 && ex != 1) {
+        sp_css_attr_scale(css, ex);
+    }
+    sp_repr_css_set(repr, css, "style");
+    sp_repr_css_attr_unref(css);
+    name_in_step(container, repr, tool);
+    container->appendChildRepr(repr);
+    desktop->getSelection()->set(repr);
+    Inkscape::GC::release(repr);
+
+    DocumentUndo::done(doc, Glib::ustring::compose(_("Draw %1"), tool.name), "");
+}
+
 bool on_canvas_button_press(SPDesktop *desktop, Geom::Point const &world, unsigned button, int num_press)
 {
-    if (fold_on_button_press(desktop, world, button)) {
+    if (fold_on_button_press(desktop, world, button) || bisect_on_button_press(desktop, world, button)) {
         return true;
     }
     auto const tool = state().active;
@@ -715,12 +762,13 @@ bool on_canvas_button_press(SPDesktop *desktop, Geom::Point const &world, unsign
 
 bool on_canvas_motion(SPDesktop *desktop, Geom::Point const &world)
 {
-    return fold_on_motion(desktop, world);
+    fold_on_motion(desktop, world);
+    return bisect_on_motion(desktop, world);
 }
 
 bool on_canvas_key_press(SPDesktop *desktop, unsigned keyval)
 {
-    if (fold_on_key_press(desktop, keyval)) {
+    if (fold_on_key_press(desktop, keyval) || bisect_on_key_press(desktop, keyval)) {
         return true;
     }
     auto const tool = state().active;

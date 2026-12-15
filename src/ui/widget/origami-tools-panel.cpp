@@ -29,6 +29,7 @@
 
 #include "color.h"
 #include "display/cairo-utils.h"
+#include "origami-bisect.h"
 #include "origami-fold.h"
 #include "origami-tools.h"
 #include "svg/svg-color.h"
@@ -280,6 +281,28 @@ OrigamiToolsPanel::OrigamiToolsPanel()
     buttons->add(*fold_button);
 
     add(*buttons);
+
+    auto bisectors = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_HORIZONTAL, 4);
+    bisectors->set_homogeneous(true);
+    bisectors->set_margin_bottom(4);
+
+    auto angle_button = Gtk::make_managed<Gtk::Button>(_("Angle bisector"));
+    angle_button->set_tooltip_text(
+        _("Click three points a, b, c, then where the line ends: it runs from b along the bisector of "
+          "angle abc, in the style of the line picked last (Alt+B)"));
+    angle_button->signal_clicked().connect(
+        [this] { Origami::start_bisector(_desktop, Origami::BisectorKind::Angle); });
+    bisectors->add(*angle_button);
+
+    auto perpendicular_button = Gtk::make_managed<Gtk::Button>(_("Perpendicular bisector"));
+    perpendicular_button->set_tooltip_text(
+        _("Click two points a, b, then where the line ends: it runs from their midpoint along the "
+          "perpendicular bisector of ab, in the style of the line picked last (Alt+P)"));
+    perpendicular_button->signal_clicked().connect(
+        [this] { Origami::start_bisector(_desktop, Origami::BisectorKind::Perpendicular); });
+    bisectors->add(*perpendicular_button);
+
+    add(*bisectors);
 
     std::string category;
     Gtk::Box *section = nullptr;
