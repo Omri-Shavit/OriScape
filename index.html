@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OriScape</title>
+<meta name="description" content="OriScape: Inkscape with built-in origami diagramming tools.">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 4rem 1.25rem; text-align: center; }
+  h1 { font-size: 2.5rem; margin: 0 0 .25rem; }
+  p.tag { margin: 0 0 2rem; opacity: .7; }
+  a.btn { display: inline-block; padding: .8rem 2rem; border-radius: .5rem; background: #1a73e8; color: #fff;
+          font-weight: 600; text-decoration: none; }
+  a.btn[aria-disabled="true"] { background: #888; pointer-events: none; }
+  #note, #others { font-size: .85rem; opacity: .7; margin-top: .75rem; }
+  #others a { margin: 0 .4rem; }
+  .video { position: relative; padding-top: 56.25%; margin: 3rem 0 2rem; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: .5rem; }
+  footer { font-size: .85rem; opacity: .7; }
+</style>
+</head>
+<body>
+<h1>OriScape</h1>
+<p class="tag">Inkscape with built-in origami diagramming tools.</p>
+
+<a id="download" class="btn" href="https://github.com/Omri-Shavit/OriScape/releases/latest" aria-disabled="false">Download</a>
+<div id="note"></div>
+<div id="others"></div>
+
+<div class="video">
+  <iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="OriScape tutorial"
+          allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+</div>
+
+<footer>
+  <a href="https://github.com/Omri-Shavit/OriScape">Source</a> ·
+  <a href="https://github.com/Omri-Shavit/OriScape/releases">All releases</a>
+</footer>
+
+<script>
+(function () {
+  var platforms = {
+    windows: { label: 'Windows', match: /\.exe$/i },
+    mac:     { label: 'macOS',   match: /\.dmg$/i },
+    linux:   { label: 'Linux',   match: /\.AppImage$/i }
+  };
+  var ua = navigator.userAgent, os = /Win/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /Linux|X11/.test(ua) ? 'linux' : 'windows';
+  var btn = document.getElementById('download'), note = document.getElementById('note'), others = document.getElementById('others');
+
+  fetch('https://api.github.com/repos/Omri-Shavit/OriScape/releases/latest')
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (rel) {
+      var links = {};
+      rel.assets.forEach(function (a) {
+        for (var k in platforms) if (platforms[k].match.test(a.name)) links[k] = a.browser_download_url;
+      });
+      if (links[os]) {
+        btn.href = links[os];
+        btn.textContent = 'Download for ' + platforms[os].label + ' (' + rel.tag_name + ')';
+      } else {
+        btn.textContent = platforms[os].label + ' build coming soon';
+        btn.setAttribute('aria-disabled', 'true');
+      }
+      var rest = Object.keys(platforms).filter(function (k) { return k !== os && links[k]; });
+      if (rest.length) {
+        others.innerHTML = 'Also: ' + rest.map(function (k) {
+          return '<a href="' + links[k] + '">' + platforms[k].label + '</a>';
+        }).join('');
+      }
+      note.textContent = 'Unsigned installer: your OS may warn the first time you run it. OriScape tells you when an update is available.';
+    })
+    .catch(function () { note.textContent = 'See all downloads on GitHub.'; });
+})();
+</script>
+</body>
+</html>
