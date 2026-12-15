@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OriScape
+Comment=Inkscape with origami diagramming tools
+Exec=AppRun %F
+Icon=oriscape
+Categories=Graphics;VectorGraphics;
+MimeType=image/svg+xml;
+Terminal=false

@@ -1,0 +1,11 @@
+#!/bin/sh
+HERE="$(dirname "$(readlink -f "$0")")"
+export PATH="$HERE/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$HERE/usr/lib:$HERE/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export INKSCAPE_PROFILE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/OriScape"
+export INKSCAPE_DATADIR="$HERE/usr/share"
+export INKSCAPE_LOCALEDIR="$HERE/usr/share/locale"
+export PYTHONDONTWRITEBYTECODE=1
+"$HERE/usr/bin/oriscape-update-check.sh" "$HERE/version.txt" >/dev/null 2>&1 &
+exec "$HERE/usr/bin/inkscape" --app-id-tag=oriscape "$@"

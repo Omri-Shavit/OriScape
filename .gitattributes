@@ -1,0 +1,4 @@
+distribution/linux/* text eol=lf
+distribution/macos/* text eol=lf
+distribution/unix/* text eol=lf
+.github/workflows/* text eol=lf

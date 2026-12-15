@@ -1,0 +1,10 @@
+#!/bin/sh
+# CFBundleExecutable of OriScape.app
+HERE="$(cd "$(dirname "$0")" && pwd)"
+RES="$HERE/../Resources"
+export INKSCAPE_PROFILE_DIR="$HOME/Library/Application Support/OriScape"
+export INKSCAPE_DATADIR="$RES/share"
+export INKSCAPE_LOCALEDIR="$RES/share/locale"
+export DYLD_FALLBACK_LIBRARY_PATH="$RES/lib:$DYLD_FALLBACK_LIBRARY_PATH"
+"$RES/bin/oriscape-update-check.sh" "$RES/version.txt" >/dev/null 2>&1 &
+exec "$HERE/inkscape-bin" --app-id-tag=oriscape "$@"
