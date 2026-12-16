@@ -185,7 +185,7 @@ Geom::Path shortened(Geom::Path const &path, bool at_end, double length)
     }
     double const total = walk.back().second;
     if (total <= length + TINY) {
-        return {};
+        return Geom::Path();
     }
 
     double const want = at_end ? total - length : length;

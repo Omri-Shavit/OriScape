@@ -1,10 +1,16 @@
 #!/bin/sh
 # CFBundleExecutable of OriScape.app
 HERE="$(cd "$(dirname "$0")" && pwd)"
-RES="$HERE/../Resources"
+RES="$(cd "$HERE/../Resources" && pwd)"
 export INKSCAPE_PROFILE_DIR="$HOME/Library/Application Support/OriScape"
 export INKSCAPE_DATADIR="$RES/share"
 export INKSCAPE_LOCALEDIR="$RES/share/locale"
 export DYLD_FALLBACK_LIBRARY_PATH="$RES/lib:$DYLD_FALLBACK_LIBRARY_PATH"
+export XDG_DATA_DIRS="$RES/share:/usr/local/share:/usr/share"
+export GSETTINGS_SCHEMA_DIR="$RES/share/glib-2.0/schemas"
+CACHE_DIR="$HOME/Library/Caches/OriScape"
+mkdir -p "$CACHE_DIR"
+sed "s#@@RES@@#$RES#g" "$RES/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache.in" > "$CACHE_DIR/loaders.cache"
+export GDK_PIXBUF_MODULE_FILE="$CACHE_DIR/loaders.cache"
 "$RES/bin/oriscape-update-check.sh" "$RES/version.txt" >/dev/null 2>&1 &
 exec "$HERE/inkscape-bin" --app-id-tag=oriscape "$@"

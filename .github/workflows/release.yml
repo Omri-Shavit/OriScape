@@ -109,17 +109,20 @@ jobs:
   macos:
     if: ${{ inputs.platform == '' || inputs.platform == 'all' || inputs.platform == 'macos' }}
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     continue-on-error: true   # experimental: not yet verified
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
       - name: Dependencies
         run: |
-          brew install cmake ninja pkg-config boost gsl gtkmm3 gtk-mac-integration gtksourceview4 libxslt \
-            double-conversion little-cms2 potrace poppler libsoup gspell aspell readline libyaml bdw-gc \
-            adwaita-icon-theme librsvg dylibbundler create-dmg
+          brew install cmake ninja pkg-config boost gsl gtkmm3 gtksourceview4 libxslt \
+            double-conversion little-cms2 potrace poppler libsoup gspell enchant icu4c aspell readline libyaml bdw-gc \
+            adwaita-icon-theme librsvg
       - name: Build
+        env:
+          PKG_CONFIG_PATH: /opt/homebrew/opt/icu4c/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
+          CPATH: /opt/homebrew/opt/gspell/include/gspell-1:/opt/homebrew/opt/enchant/include/enchant-2
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/install" \
             -DBUILD_TESTING=OFF -DWITH_IMAGE_MAGICK=OFF -DWITH_GRAPHICS_MAGICK=OFF -DENABLE_POPPLER=OFF -DENABLE_POPPLER_CAIRO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -128,13 +131,23 @@ jobs:
       - name: App bundle and dmg
         run: |
           v="${{ inputs.tag || github.ref_name }}"; v="${v#v}"; case "$v" in [0-9]*) ;; *) v=0.0.0;; esac
-          APP=OriScape.app; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          APP=OriScape.app; rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp -R install/bin install/share "$APP/Contents/Resources/"
-          mkdir -p "$APP/Contents/Resources/lib"
           mv "$APP/Contents/Resources/bin/inkscape" "$APP/Contents/MacOS/inkscape-bin"
           install -m755 distribution/macos/oriscape-launcher "$APP/Contents/MacOS/oriscape-launcher"
           install -m755 distribution/unix/oriscape-update-check.sh "$APP/Contents/Resources/bin/"
           echo "$v" > "$APP/Contents/Resources/version.txt"
+          R="$APP/Contents/Resources"
+          HB="$(brew --prefix)"
+          mkdir -p "$R/share/icons" "$R/share/glib-2.0"
+          cp -RL "$(realpath "$HB/share/icons/Adwaita")" "$R/share/icons/"
+          cp -RL "$HB/share/glib-2.0/schemas" "$R/share/glib-2.0/"
+          glib-compile-schemas "$R/share/glib-2.0/schemas"
+          L="$R/lib/gdk-pixbuf-2.0/2.10.0"
+          P="$HB/lib/gdk-pixbuf-2.0/2.10.0/loaders"
+          mkdir -p "$L/loaders"
+          cp -L "$P"/*.so "$L/loaders/"
+          GDK_PIXBUF_MODULEDIR="$P" gdk-pixbuf-query-loaders | sed "s#$P#@@RES@@/lib/gdk-pixbuf-2.0/2.10.0/loaders#g" > "$L/loaders.cache.in"
           cat > "$APP/Contents/Info.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -148,10 +161,9 @@ jobs:
             <key>NSHighResolutionCapable</key><true/>
           </dict></plist>
           EOF
-          dylibbundler -od -b -x "$APP/Contents/MacOS/inkscape-bin" -d "$APP/Contents/Resources/lib" -p @executable_path/../Resources/lib
-          mkdir out
-          create-dmg --volname OriScape "out/OriScape-$v-macos-$(uname -m).dmg" "$APP" || \
-            hdiutil create -volname OriScape -srcfolder "$APP" -ov -format UDZO "out/OriScape-$v-macos-$(uname -m).dmg"
+          python3 distribution/macos/bundle.py "$APP"
+          mkdir -p out
+          hdiutil create -volname OriScape -srcfolder "$APP" -ov -format UDZO "out/OriScape-$v-macos-$(uname -m).dmg"
       - uses: actions/upload-artifact@v4
         with: { name: macos, path: out/*.dmg }
 
