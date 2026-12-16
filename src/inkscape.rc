@@ -14,12 +14,12 @@ BEGIN
         BEGIN
             VALUE "Comments",         "Published under the GNU GPL"
             VALUE "CompanyName",      "Inkscape project"
-            VALUE "FileDescription",  "${PROGRAM_DESCRIPTION}"
+            VALUE "FileDescription",  "OriScape"
             VALUE "FileVersion",      "${INKSCAPE_VERSION}"
             VALUE "InternalName",     "${PROGRAM_NAME}"
             VALUE "LegalCopyright",   "© ${COPYRIGHT_YEAR} Inkscape project"
             VALUE "OriginalFilename", "${FILE_NAME}.exe"
-            VALUE "ProductName",      "${PROGRAM_NAME}"
+            VALUE "ProductName",      "OriScape"
             VALUE "ProductVersion",   "${INKSCAPE_VERSION}"
         END
     END

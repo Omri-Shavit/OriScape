@@ -208,6 +208,8 @@ private:
 
     // Groups
     Inkscape::CanvasItemGroup    *_canvas_group_controls = nullptr; ///< Handles, knots, nodes, etc.
+    Inkscape::PrefObserver _grid_layer_observer; ///< watches "/options/grids/behind"
+    void applyGridLayer(); ///< put the grids above or beneath the drawing, as the preference says
     Inkscape::CanvasItemGroup    *_canvas_group_drawing  = nullptr; ///< SVG Drawing
     Inkscape::CanvasItemGroup    *_canvas_group_grids    = nullptr; ///< Grids.
     Inkscape::CanvasItemGroup    *_canvas_group_guides   = nullptr; ///< Guide lines.

@@ -26,6 +26,11 @@ void origami_add_step(SPDesktop *desktop)
     Inkscape::Origami::add_step(desktop);
 }
 
+void origami_add_empty_step(SPDesktop *desktop)
+{
+    Inkscape::Origami::add_step(desktop, false);
+}
+
 void origami_apply_fold(SPDesktop *desktop)
 {
     Inkscape::Origami::apply_fold(desktop);
@@ -43,6 +48,7 @@ void origami_perpendicular_bisector(SPDesktop *desktop)
 
 std::vector<std::vector<Glib::ustring>> const win_origami_actions = {
     // clang-format off
+    {"win.origami-add-empty-step", N_("Add Empty Origami Step"), "Origami", N_("Start a new, empty step after the last one")},
     {"win.origami-add-step",   N_("Add Origami Step"), "Origami", N_("Copy the current step, without its arrows, into a new step")},
     {"win.origami-apply-fold", N_("Apply Fold"),       "Origami", N_("Fold the paper along the selected crease; click the half that moves")},
     {"win.origami-angle-bisector",         N_("Angle Bisector"),         "Origami", N_("Draw a line along the bisector of the angle made by three clicked points")},
@@ -60,6 +66,7 @@ void add_actions_origami(InkscapeWindow *win)
     }
 
     win->add_action("origami-add-step", sigc::bind(sigc::ptr_fun(&origami_add_step), win->get_desktop()));
+    win->add_action("origami-add-empty-step", sigc::bind(sigc::ptr_fun(&origami_add_empty_step), win->get_desktop()));
     win->add_action("origami-apply-fold", sigc::bind(sigc::ptr_fun(&origami_apply_fold), win->get_desktop()));
     win->add_action("origami-angle-bisector", sigc::bind(sigc::ptr_fun(&origami_angle_bisector), win->get_desktop()));
     win->add_action("origami-perpendicular-bisector", sigc::bind(sigc::ptr_fun(&origami_perpendicular_bisector), win->get_desktop()));

@@ -388,23 +388,37 @@ OrigamiToolsPanel::OrigamiToolsPanel()
     }
     _rows.reserve(tools.size());
 
-    auto buttons = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_HORIZONTAL, 4);
-    buttons->set_homogeneous(true);
-    buttons->set_margin_bottom(4);
-
-    auto step_button = make_icon_button(_("Add step"), Icon::Steps);
-    step_button->set_tooltip_text(
-        _("Copy the current step, without its arrows, into a new step (Alt+N)"));
-    step_button->signal_clicked().connect([this] { Origami::add_step(_desktop); });
-    buttons->add(*step_button);
-
     auto fold_button = Gtk::make_managed<Gtk::Button>(_("Apply fold"));
     fold_button->set_tooltip_text(
         _("Fold the paper along the selected crease, then click the half that moves (Alt+F)"));
     fold_button->signal_clicked().connect([this] { Origami::apply_fold(_desktop); });
-    buttons->add(*fold_button);
+    fold_button->set_margin_bottom(6);
+    add(*fold_button);
 
-    add(*buttons);
+    auto steps_heading = Gtk::make_managed<Gtk::Label>();
+    steps_heading->set_markup("<b>" + Glib::Markup::escape_text(_("Steps")) + "</b>");
+    steps_heading->set_halign(Gtk::ALIGN_START);
+    steps_heading->set_margin_top(2);
+    steps_heading->set_margin_bottom(2);
+    add(*steps_heading);
+
+    auto steps_box = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL, 2);
+    steps_box->set_margin_start(8);
+    steps_box->set_margin_bottom(8);
+
+    auto step_button = make_icon_button(_("Add step (copy)"), Icon::Steps);
+    step_button->set_tooltip_text(
+        _("Copy the current step, without its arrows, into a new step (Alt+N)"));
+    step_button->signal_clicked().connect([this] { Origami::add_step(_desktop); });
+    steps_box->add(*step_button);
+
+    auto empty_step_button = make_icon_button(_("Add step (empty)"), Icon::Steps);
+    empty_step_button->set_tooltip_text(
+        _("Start a new, empty step after the last one; what you draw next goes into it"));
+    empty_step_button->signal_clicked().connect([this] { Origami::add_step(_desktop, false); });
+    steps_box->add(*empty_step_button);
+
+    add(*steps_box);
 
     auto constructions_heading = Gtk::make_managed<Gtk::Label>();
     constructions_heading->set_markup("<b>" + Glib::Markup::escape_text(_("Constructions")) + "</b>");

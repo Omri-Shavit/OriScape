@@ -2110,6 +2110,10 @@ void InkscapePreferences::initPageUI()
     _grids_emphasize_on_zoom.init( _("Major grid line color"), "/options/grids/no_emphasize_when_zoomedout", 0, false, &_grids_no_emphasize_on_zoom);
     _page_grids.add_line( true, "", _grids_emphasize_on_zoom, "", _("The gridlines will be shown in major grid line color"), false);
 
+    _page_grids.add_group_header( _("Layering"));
+    _grids_behind.init( _("Draw grids beneath the drawing (above the pages)"), "/options/grids/behind", false);
+    _page_grids.add_line( false, "", _grids_behind, "", _("Grid lines (toggled with #) appear under all objects but over the pages"), false);
+
     _page_grids.add_group_header( _("Default grid settings"));
 
     _page_grids.add_line( true, "", _grids_notebook, "", "", false);

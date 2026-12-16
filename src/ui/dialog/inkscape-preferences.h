@@ -178,6 +178,7 @@ protected:
     UI::Widget::DialogPage _page_toolbars;
     UI::Widget::DialogPage _page_windows;
     UI::Widget::DialogPage _page_grids;
+    UI::Widget::PrefCheckButton _grids_behind;
     UI::Widget::DialogPage _page_command_palette;
     UI::Widget::DialogPage _page_color_pickers;
 

@@ -119,6 +119,23 @@ SPDesktop::SPDesktop()
 
 }
 
+void SPDesktop::applyGridLayer()
+{
+    bool const behind = Inkscape::Preferences::get()->getBool("/options/grids/behind", false);
+    if (behind) {
+        // Page backgrounds, then grids, then the drawing.
+        _canvas_group_grids->lower_to_bottom();
+        _canvas_group_pages_bg->lower_to_bottom();
+        _canvas_catchall->lower_to_bottom();
+    } else {
+        // The usual order: drawing, page borders, grids, then everything that sits above them.
+        for (auto const group : {_canvas_group_grids, _canvas_group_guides, _canvas_group_sketch,
+                                 _canvas_group_temp, _canvas_group_controls}) {
+            group->raise_to_top();
+        }
+    }
+}
+
 SPDesktop::~SPDesktop()
 {
     // Formerly in View::View VVVVVVVVVVVVVVVVVVV
@@ -206,6 +223,9 @@ SPDesktop::init (SPNamedView *nv, Inkscape::UI::Widget::Canvas *acanvas, SPDeskt
     _canvas_group_sketch  ->set_name("CanvasItemGroup:Sketch"  ); // Temporary items before becoming permanent.
     _canvas_group_temp    ->set_name("CanvasItemGroup:Temp"    ); // Temporary items that disappear by themselves.
     _canvas_group_controls->set_name("CanvasItemGroup:Controls"); // Controls (handles, knots, rectangles, etc.).
+
+    applyGridLayer();
+    _grid_layer_observer = Inkscape::Preferences::get()->createObserver("/options/grids/behind", [this] { applyGridLayer(); });
 
     _canvas_group_sketch->set_pickable(false); // Temporary items are not pickable!
     _canvas_group_temp  ->set_pickable(false); // Temporary items are not pickable!

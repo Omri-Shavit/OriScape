@@ -102,7 +102,7 @@ SPGroup *current_step(SPDesktop *desktop, bool create);
 
 /// Copy the current step, without its arrows, into a new step after the last one: an inch to
 /// its right, else at the start of a new line, else on a new page. Returns the new step.
-SPGroup *add_step(SPDesktop *desktop);
+SPGroup *add_step(SPDesktop *desktop, bool copy = true);
 
 /// The line tool (valley, mountain, small valley, small mountain or crease) picked last; the
 /// valley tool until one has been picked.

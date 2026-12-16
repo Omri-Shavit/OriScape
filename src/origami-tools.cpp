@@ -812,7 +812,7 @@ SPGroup *current_step(SPDesktop *desktop, bool create)
     return create ? make_step(doc, 1, desktop->layerManager().currentLayer()) : nullptr;
 }
 
-SPGroup *add_step(SPDesktop *desktop)
+SPGroup *add_step(SPDesktop *desktop, bool copy)
 {
     if (!desktop) {
         return nullptr;
@@ -826,7 +826,7 @@ SPGroup *add_step(SPDesktop *desktop)
         return nullptr;
     }
 
-    if (source) {
+    if (source && copy) {
         auto xml = doc->getReprDoc();
         for (auto child = source->getRepr()->firstChild(); child; child = child->next()) {
             auto const object = doc->getObjectByRepr(child);

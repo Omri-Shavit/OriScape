@@ -325,7 +325,7 @@ SPDesktopWidget::updateTitle(gchar const* uri)
             Name += ")";
         }
 
-        Name += " - Inkscape";
+        Name += " - OriScape";
 
         // Name += " (";
         // Name += Inkscape::version_string;
