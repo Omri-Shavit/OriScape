@@ -224,6 +224,30 @@ void draw_symbol(Cairo::RefPtr<Cairo::Context> const &cr, Theme const &theme, Or
     cr->restore();
 }
 
+/// The paper square (side 1.5) or diamond (bounding box 2), to the same scale.
+void draw_shape(Cairo::RefPtr<Cairo::Context> const &cr, Theme const &theme, Origami::Tool const &tool, int h)
+{
+    double const box = h - 5;
+    double const cx = 4.5 + box / 2, cy = h / 2.0;
+    if (tool.shape == "diamond") {
+        double const r = box / 2;
+        cr->move_to(cx + r, cy);
+        cr->line_to(cx, cy + r);
+        cr->line_to(cx - r, cy);
+        cr->line_to(cx, cy - r);
+        cr->close_path();
+    } else {
+        double const r = box * 0.75 / 2;
+        cr->rectangle(cx - r, cy - r, 2 * r, 2 * r);
+    }
+    cr->set_source_rgb(1, 1, 1);
+    cr->fill_preserve();
+    auto const &fg = theme.fg;
+    cr->set_source_rgba(fg.get_red(), fg.get_green(), fg.get_blue(), 0.6);
+    cr->set_line_width(1);
+    cr->stroke();
+}
+
 void draw_paper(Cairo::RefPtr<Cairo::Context> const &cr, Theme const &theme, Origami::Tool const &tool, int h)
 {
     guint32 const rgba = sp_svg_read_color(Origami::paper_color(tool).c_str(), 0xffffffff);
@@ -476,6 +500,8 @@ Gtk::Widget &OrigamiToolsPanel::makeRow(Origami::Tool const &tool)
         int const h = preview->get_allocated_height();
         if (tool.isPaper()) {
             draw_paper(cr, theme, tool, h);
+        } else if (tool.isShape()) {
+            draw_shape(cr, theme, tool, h);
         } else if (tool.isSymbol()) {
             draw_symbol(cr, theme, tool, w, h);
         } else {
@@ -487,7 +513,12 @@ Gtk::Widget &OrigamiToolsPanel::makeRow(Origami::Tool const &tool)
     button->add(*box);
 
     Glib::ustring tip;
-    if (tool.isSymbol()) {
+    if (tool.isShape()) {
+        tip = Glib::ustring::compose(
+            _("Click on the canvas to place a paper %1 as a normal paper path: gray if gray paper was picked last, "
+              "otherwise white"),
+            tool.name);
+    } else if (tool.isSymbol()) {
         tip = Glib::ustring::compose(_("Click on the canvas to place the %1 symbol (%2)"), tool.name, tool.prefix + "1");
         if (tool.isRecolorable()) {
             tip += _(". Right-click or long-press to change its color.");

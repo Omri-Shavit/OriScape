@@ -45,12 +45,14 @@ struct Tool
     std::string color;    ///< default paper color
     std::string swatch;   ///< id of the paper swatch gradient
     std::string symbol;   ///< id of the <symbol> placed by a symbol tool
+    std::string shape;    ///< "square" or "diamond": placed as an ordinary paper path, not a symbol
     double width = 0;     ///< symbol size in px
     double height = 0;
     bool more = false;    ///< listed under the category's "More" expander
 
     bool isSymbol() const { return category == "symbols"; }
     bool isPaper() const { return category == "paper"; }
+    bool isShape() const { return !shape.empty(); }
     bool isArrow() const { return category == "arrows"; }
     /// Turn over says what happens between two steps, so it lives outside them and is not copied.
     bool isBetweenSteps() const { return key == "turnOver"; }

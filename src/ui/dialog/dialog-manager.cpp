@@ -278,6 +278,13 @@ void DialogManager::restore_dialogs_state(DialogContainer *docking_container, bo
     } catch (Glib::Error const &error) {
         std::cerr << G_STRFUNC << ": dialogs state not loaded - " << error.what().raw() << std::endl;
     }
+
+    // Origami tools: offer the tab once, next to "Layers and Objects". After that the
+    // saved layout decides, so the user can close or move it.
+    if (!prefs->getBool("/dialogs/origami/placed", false)) {
+        prefs->setBool("/dialogs/origami/placed", true);
+        docking_container->new_dialog_beside("OrigamiTools", "Objects");
+    }
 }
 
 void DialogManager::remove_dialog_floating_state(const Glib::ustring& dialog_type) {

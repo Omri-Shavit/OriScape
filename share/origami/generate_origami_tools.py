@@ -74,6 +74,9 @@ TOOLS = [
     ("finger", "Finger", "symbols", False, "fingerSymbol", dict(label="fingerSymbol")),
     ("pushIn", "Push in", "symbols", False, "pushInSymbol", dict(label="pushInSymbol")),
     ("turnOver", "Turn over", "symbols", False, "turnOverSymbol", dict(label="turnOverSymbol")),
+    # Paper squares stamped as ordinary paper paths: 1.5 in square, and a 2 in wide diamond (bounding box).
+    ("square", "Square", "symbols", False, "squareShape", dict(shape="square", size=144)),
+    ("diamond", "Diamond", "symbols", False, "diamondShape", dict(shape="diamond", size=192)),
 ]
 
 
@@ -288,6 +291,9 @@ def main():
                 marker_id, marker = make_marker(lib, extra["start"], at_start=True)
                 defs[marker_id] = marker
                 style["marker-start"] = "url(#%s)" % marker_id
+        elif "shape" in extra:
+            style = Style()
+            attrs.update(shape=extra["shape"], width=fmt(extra["size"]), height=fmt(extra["size"]))
         else:
             symbol, width, height, color = make_symbol(lib, key, name, extra["label"], defs)
             defs[symbol.get("id")] = symbol

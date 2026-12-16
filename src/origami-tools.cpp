@@ -15,6 +15,7 @@
 #include <memory>
 #include <regex>
 #include <set>
+#include <2geom/path.h>
 #include <gdk/gdkkeysyms.h>
 #include <glib/gi18n.h>
 
@@ -107,6 +108,7 @@ Resources const &resources()
                 tool.color = attr(node, "color");
                 tool.swatch = attr(node, "swatch");
                 tool.symbol = attr(node, "symbol");
+                tool.shape = attr(node, "shape");
                 tool.width = std::atof(attr(node, "width").c_str());
                 tool.height = std::atof(attr(node, "height").c_str());
                 tool.more = attr(node, "more") == "true";
@@ -121,6 +123,7 @@ struct State
 {
     Tool const *active = nullptr;
     Tool const *last_line = nullptr; ///< the last of the line tools to be picked
+    Tool const *last_paper = nullptr; ///< the last of the paper tools to be picked
     SPCSSAttr *applied = nullptr; ///< the active tool's style as written to the desktop
     Inkscape::XML::Node const *named = nullptr; ///< the path name_new_path() last named
     SPGroup *named_step = nullptr;              ///< and the step it belongs in
@@ -305,8 +308,69 @@ void place_step(SPDocument *doc, SPGroup *step, SPGroup *last)
     move_by(step, at - box->min());
 }
 
+/// A paper square or diamond, centered on the click, as a normal paper path: the same object
+/// that four clicks of the paper tool would make. It is gray paper if gray was the last paper
+/// picked, white otherwise.
+void place_shape(SPDesktop *desktop, Tool const &tool, Geom::Point const &dt_point)
+{
+    auto doc = desktop->getDocument();
+    auto const &last = state().last_paper;
+    Tool const *paper = tool_by_key(last && last->key == "gray" ? "gray" : "white");
+    if (!paper) {
+        return;
+    }
+    ensure_def(doc, paper->swatch);
+
+    SPItem *container = desktop->layerManager().currentLayer();
+    if (auto const step = current_step(desktop, true)) {
+        container = step;
+    }
+    auto const to_container = container->i2doc_affine().inverse();
+    auto const center = dt_point * desktop->dt2doc(); // document px
+
+    // Square: bottom side horizontal, sides of tool.width. Diamond: corners tool.width / 2 from
+    // the center, so tool.width is its bounding box.
+    double const r = tool.width / 2;
+    std::vector<Geom::Point> corners;
+    if (tool.shape == "diamond") {
+        corners = {{r, 0}, {0, r}, {-r, 0}, {0, -r}};
+    } else {
+        corners = {{-r, -r}, {r, -r}, {r, r}, {-r, r}};
+    }
+    Geom::Path path;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        auto const p = (center + corners[i]) * to_container;
+        if (i == 0) {
+            path = Geom::Path(p);
+        } else {
+            path.appendNew<Geom::LineSegment>(p);
+        }
+    }
+    path.close();
+
+    auto repr = doc->getReprDoc()->createElement("svg:path");
+    repr->setAttribute("d", sp_svg_write_path(Geom::PathVector(path)));
+    SPCSSAttr *css = sp_repr_css_attr_new();
+    sp_repr_css_attr_add_from_string(css, paper->style.c_str());
+    if (double const ex = to_container.descrim(); ex != 0 && ex != 1) {
+        sp_css_attr_scale(css, ex);
+    }
+    sp_repr_css_set(repr, css, "style");
+    sp_repr_css_attr_unref(css);
+    name_in_step(container, repr, *paper);
+    container->appendChildRepr(repr);
+    desktop->getSelection()->set(repr);
+    Inkscape::GC::release(repr);
+
+    DocumentUndo::done(doc, Glib::ustring::compose(_("Place %1"), tool.name), "");
+}
+
 void place_symbol(SPDesktop *desktop, Tool const &tool, Geom::Point const &dt_point)
 {
+    if (tool.isShape()) {
+        place_shape(desktop, tool, dt_point);
+        return;
+    }
     auto doc = desktop->getDocument();
     ensure_def(doc, tool.symbol);
 
@@ -583,6 +647,9 @@ void pick(SPDesktop *desktop, Tool const *tool)
                  tool->key == "smallMountain" || tool->key == "crease")) {
         s.last_line = tool;
     }
+    if (tool && tool->isPaper()) {
+        s.last_paper = tool;
+    }
     set_message(nullptr, nullptr);
 
     if (!tool || !desktop) {
@@ -595,7 +662,9 @@ void pick(SPDesktop *desktop, Tool const *tool)
     if (tool->isSymbol()) {
         set_active_tool(desktop, "Select");
         auto text = Glib::ustring::compose(
-            _("<b>Click</b> on the canvas to place the %1 symbol. <b>Right-click</b> or <b>Esc</b> to stop."),
+            tool->isShape()
+                ? _("<b>Click</b> on the canvas to place a paper %1. <b>Right-click</b> or <b>Esc</b> to stop.")
+                : _("<b>Click</b> on the canvas to place the %1 symbol. <b>Right-click</b> or <b>Esc</b> to stop."),
             tool->name);
         set_message(desktop, text.c_str());
         s.changed.emit();

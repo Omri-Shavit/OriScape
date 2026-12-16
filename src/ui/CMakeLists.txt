@@ -135,6 +135,7 @@ set(ui_SRC
 	dialog/extensions-gallery.cpp
 	dialog/filedialog.cpp
 	dialog/filedialogimpl-gtkmm.cpp
+	dialog/origami-tools-dialog.cpp
 	dialog/fill-and-stroke.cpp
 	dialog/filter-effects-dialog.cpp
 	dialog/find.cpp
@@ -339,6 +340,7 @@ set(ui_SRC
 	dialog/filedialog.h
 	dialog/filedialogimpl-gtkmm.h
 	dialog/filedialogimpl-win32.h
+	dialog/origami-tools-dialog.h
 	dialog/fill-and-stroke.h
 	dialog/filter-effects-dialog.h
 	dialog/find.h

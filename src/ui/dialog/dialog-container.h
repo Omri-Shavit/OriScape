@@ -56,6 +56,7 @@ public:
 
     // Dialog-related functions
     void new_dialog(const Glib::ustring& dialog_type);
+    void new_dialog_beside(Glib::ustring const &dialog_type, Glib::ustring const &beside_type);
 
     DialogWindow* new_floating_dialog(const Glib::ustring& dialog_type);
     bool has_dialog_of_type(DialogBase *dialog);

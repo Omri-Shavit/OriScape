@@ -39,6 +39,7 @@
 #include "ui/dialog/export.h"
 #include "ui/dialog/extensions-gallery.h"
 #include "ui/dialog/fill-and-stroke.h"
+#include "ui/dialog/origami-tools-dialog.h"
 #include "ui/dialog/filter-effects-dialog.h"
 #include "ui/dialog/find.h"
 #include "ui/dialog/font-collections-manager.h"
@@ -128,6 +129,7 @@ std::unique_ptr<DialogBase> DialogContainer::dialog_factory(Glib::ustring const 
     else if (dialog_type == "Export")             return std::make_unique<Export>();
     else if (dialog_type == "ExtensionsGallery")  return std::make_unique<ExtensionsGallery>(ExtensionsGallery::Effects);
     else if (dialog_type == "FillStroke")         return std::make_unique<FillAndStroke>();
+    else if (dialog_type == "OrigamiTools")       return std::make_unique<OrigamiToolsDialog>();
     else if (dialog_type == "FilterEffects")      return std::make_unique<FilterEffectsDialog>();
     else if (dialog_type == "FilterGallery")      return std::make_unique<ExtensionsGallery>(ExtensionsGallery::Filters);
     else if (dialog_type == "Find")               return std::make_unique<Find>();
@@ -247,6 +249,26 @@ void DialogContainer::new_dialog(const Glib::ustring& dialog_type )
     }
 }
 
+
+/**
+ * Open a dialog as an extra tab of the notebook that holds another dialog, if it is docked here.
+ * Falls back to the default placement.
+ */
+void DialogContainer::new_dialog_beside(Glib::ustring const &dialog_type, Glib::ustring const &beside_type)
+{
+    if (find_existing_dialog(dialog_type)) {
+        return;
+    }
+    DialogNotebook *notebook = nullptr;
+    if (auto other = get_dialog(beside_type)) {
+        if (auto nb = dynamic_cast<Gtk::Notebook *>(other->get_parent())) {
+            if (auto viewport = dynamic_cast<Gtk::Viewport *>(nb->get_parent())) {
+                notebook = dynamic_cast<DialogNotebook *>(viewport->get_parent());
+            }
+        }
+    }
+    new_dialog(dialog_type, notebook);
+}
 
 DialogBase* DialogContainer::find_existing_dialog(const Glib::ustring& dialog_type) {
     DialogBase *existing_dialog = get_dialog(dialog_type);

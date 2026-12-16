@@ -35,5 +35,7 @@
     <origami:tool key="finger" name="Finger" category="symbols" more="false" prefix="fingerSymbol" symbol="origami-symbol-finger" width="28.9436" height="37.6145" color="#242021" style=""/>
     <origami:tool key="pushIn" name="Push in" category="symbols" more="false" prefix="pushInSymbol" symbol="origami-symbol-pushIn" width="27.4137" height="35.5732" color="#231f20" style=""/>
     <origami:tool key="turnOver" name="Turn over" category="symbols" more="false" prefix="turnOverSymbol" symbol="origami-symbol-turnOver" width="57.3796" height="21.6218" color="#231f20" style=""/>
+    <origami:tool key="square" name="Square" category="symbols" more="false" prefix="squareShape" shape="square" width="144" height="144" style=""/>
+    <origami:tool key="diamond" name="Diamond" category="symbols" more="false" prefix="diamondShape" shape="diamond" width="192" height="192" style=""/>
   </origami:tools>
 </svg>
