@@ -21,6 +21,7 @@
 #include "display/control/canvas-item-bpath.h"
 #include "display/control/canvas-item-ptr.h"
 #include "message-stack.h"
+#include "origami-dash.h"
 #include "origami-fold.h"
 #include "origami-tools.h"
 #include "svg/svg-color.h"
@@ -143,8 +144,18 @@ void refresh(Bisector &b)
     }
     b.line->set_bpath(line);
     b.line->set_stroke_width(std::max(1.0, b.width * zoom));
+    // Folds are fitted to the length they will have, just as they are once drawn; the lengths here
+    // are in px, like the tool style, whatever units the document uses.
+    auto pattern = b.dashes;
+    if (!line.empty()) {
+        auto const &path = line.front();
+        auto const fitted = fold_dashes(b.tool->prefix, Geom::distance(path.initialPoint(), path.finalPoint()), b.width);
+        if (!fitted.empty()) {
+            pattern = fitted;
+        }
+    }
     std::vector<double> dashes;
-    for (auto const length : b.dashes) {
+    for (auto const length : pattern) {
         dashes.push_back(std::max(length * zoom, 0.1));
     }
     b.line->set_dashes(std::move(dashes));

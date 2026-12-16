@@ -19,6 +19,7 @@
 #include <regex>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "document.h"
 #include "display/curve.h"
@@ -67,42 +68,44 @@ std::string number(double value)
     return out.str();
 }
 
-/// The dash pattern for a fold of the given kind, length and stroke width, or empty for anything
+/// The dash lengths for a fold of the given kind, length and stroke width, or none for anything
 /// else. The constants are lengths in multiples of the stroke width (a valley's dash is 10.2904
 /// stroke widths), so the line is measured in stroke widths too and the result is scaled back.
-std::string dash_pattern(std::string const &kind, double length, double width)
+std::vector<double> dash_values(std::string const &kind, double length, double width)
 {
     double const d = length / width;
-    auto const scaled = [width](double value) { return number(value * width); };
+    std::vector<double> values;
+    auto const dashed = [&](double dash, double default_gap) {
+        values = {dash, dashed_gap(d, dash, default_gap)};
+    };
+    auto const dotted = [&](double dash, double dot, double default_gap) {
+        double const gap = dash_dot_gap(d, dash, dot, default_gap);
+        values = {dash, gap, dot, gap, dot, gap};
+    };
     if (kind == "valleyFold") {
-        constexpr double dash = 10.2904;
-        constexpr double default_gap = 7.20322;
-        return scaled(dash) + " " + scaled(dashed_gap(d, dash, default_gap));
+        dashed(10.2904, 7.20322);
+    } else if (kind == "smallValleyFold") {
+        dashed(6.6666, 5.83336);
+    } else if (kind == "mountainFold") {
+        dotted(7.20322, 0.102797, 4.32188);
+    } else if (kind == "smallMountainFold") {
+        dotted(5, 0.12, 4.58337);
     }
-    if (kind == "smallValleyFold") {
-        constexpr double dash = 6.6666;
-        constexpr double default_gap = 5.83336;
-        return scaled(dash) + " " + scaled(dashed_gap(d, dash, default_gap));
+    for (auto &value : values) {
+        value *= width;
     }
-    if (kind == "mountainFold") {
-        constexpr double dash = 7.20322;
-        constexpr double dot = 0.102797;
-        constexpr double default_gap = 4.32188;
-        double const gap = dash_dot_gap(d, dash, dot, default_gap);
-        return scaled(dash) + " " + scaled(gap) + " " + scaled(dot) + " " + scaled(gap) + " " +
-               scaled(dot) + " " + scaled(gap);
-    }
-    if (kind == "smallMountainFold") {
-        constexpr double dash = 5;
-        constexpr double dot = 0.12;
-        constexpr double default_gap = 4.58337;
-        double const gap = dash_dot_gap(d, dash, dot, default_gap);
-        return scaled(dash) + " " + scaled(gap) + " " + scaled(dot) + " " + scaled(gap) + " " +
-               scaled(dot) + " " + scaled(gap);
-    }
-    return {};
+    return values;
 }
 
+/// The same as a stroke-dasharray value.
+std::string dash_pattern(std::string const &kind, double length, double width)
+{
+    std::string pattern;
+    for (auto const value : dash_values(kind, length, width)) {
+        pattern += (pattern.empty() ? "" : " ") + number(value);
+    }
+    return pattern;
+}
 /// The kind of fold line an object is, from its id: "mountainFold" for both mountainFold7 and the
 /// copy mountainFold7-2. Empty for anything that is not a fold line.
 std::string fold_kind(char const *id)
@@ -177,6 +180,11 @@ void fit_all(SPDocument *doc)
 }
 
 } // namespace
+
+std::vector<double> fold_dashes(std::string const &kind, double length, double width)
+{
+    return width > 0 ? dash_values(kind, length, width) : std::vector<double>();
+}
 
 void watch_fold_dashes(SPDocument *doc)
 {

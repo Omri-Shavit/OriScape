@@ -246,6 +246,106 @@ Glib::ustring category_title(std::string const &category)
     return category;
 }
 
+enum class Icon
+{
+    Steps,
+    Angle,
+    Perpendicular,
+};
+
+constexpr int ICON_WIDTH = 28;
+constexpr int ICON_HEIGHT = 20;
+
+void fill_ellipse(Cairo::RefPtr<Cairo::Context> const &cr, double x, double y, double rx, double ry, double angle)
+{
+    cr->save();
+    cr->translate(x, y);
+    cr->rotate(angle);
+    cr->scale(rx, ry);
+    cr->arc(0, 0, 1, 0, 2 * M_PI);
+    cr->restore();
+    cr->fill();
+}
+
+/// A shoe print: a sole with a heel behind it, pointing up.
+void draw_shoe_print(Cairo::RefPtr<Cairo::Context> const &cr, double x, double y, double angle)
+{
+    cr->save();
+    cr->translate(x, y);
+    cr->rotate(angle);
+    fill_ellipse(cr, 0, -2.2, 2.8, 4.2, 0);
+    fill_ellipse(cr, 0, 4.2, 2.0, 2.0, 0);
+    cr->restore();
+}
+
+void draw_icon(Cairo::RefPtr<Cairo::Context> const &cr, Theme const &theme, Icon icon)
+{
+    auto const &fg = theme.fg;
+    cr->set_source_rgba(fg.get_red(), fg.get_green(), fg.get_blue(), 1.0);
+    cr->set_line_width(1.4);
+    cr->set_line_cap(Cairo::LINE_CAP_ROUND);
+    cr->set_line_join(Cairo::LINE_JOIN_ROUND);
+    switch (icon) {
+        case Icon::Steps:
+            draw_shoe_print(cr, 9, 11.5, -0.15);
+            draw_shoe_print(cr, 19.5, 8, 0.15);
+            break;
+        case Icon::Angle: {
+            // Two rays from a corner, the line halving the angle between them dotted, and a small
+            // arc across the angle.
+            double const vx = 4, vy = ICON_HEIGHT - 4, length = 19;
+            double const open = -50 * M_PI / 180;
+            cr->move_to(vx + length, vy);
+            cr->line_to(vx, vy);
+            cr->line_to(vx + length * std::cos(open), vy + length * std::sin(open));
+            cr->stroke();
+            cr->set_dash(std::vector<double>{1.2, 2.4}, 0);
+            cr->move_to(vx, vy);
+            cr->line_to(vx + length * std::cos(open / 2), vy + length * std::sin(open / 2));
+            cr->stroke();
+            cr->unset_dash();
+            cr->arc(vx, vy, 9, open, 0);
+            cr->stroke();
+            break;
+        }
+        case Icon::Perpendicular: {
+            // Two points and the segment between them, with the dotted line that cuts it in half
+            // at a right angle.
+            double const y = ICON_HEIGHT - 5, left = 4, right = ICON_WIDTH - 4, middle = ICON_WIDTH / 2.0;
+            cr->move_to(left, y);
+            cr->line_to(right, y);
+            cr->stroke();
+            cr->arc(left, y, 2.2, 0, 2 * M_PI);
+            cr->fill();
+            cr->arc(right, y, 2.2, 0, 2 * M_PI);
+            cr->fill();
+            cr->set_dash(std::vector<double>{1.2, 2.4}, 0);
+            cr->move_to(middle, 1);
+            cr->line_to(middle, ICON_HEIGHT - 1);
+            cr->stroke();
+            cr->unset_dash();
+            break;
+        }
+    }
+}
+
+/// A button with a little picture beside its label.
+Gtk::Button *make_icon_button(Glib::ustring const &label, Icon icon)
+{
+    auto button = Gtk::make_managed<Gtk::Button>();
+    auto box = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_HORIZONTAL, 8);
+    box->set_halign(Gtk::ALIGN_CENTER);
+    auto picture = Gtk::make_managed<Gtk::DrawingArea>();
+    picture->set_size_request(ICON_WIDTH, ICON_HEIGHT);
+    picture->signal_draw().connect([picture, icon](Cairo::RefPtr<Cairo::Context> const &cr) {
+        draw_icon(cr, theme_of(*picture), icon);
+        return true;
+    });
+    box->pack_start(*picture, false, false);
+    box->pack_start(*Gtk::make_managed<Gtk::Label>(label), false, false);
+    button->add(*box);
+    return button;
+}
 } // namespace
 
 OrigamiToolsPanel::OrigamiToolsPanel()
@@ -268,7 +368,7 @@ OrigamiToolsPanel::OrigamiToolsPanel()
     buttons->set_homogeneous(true);
     buttons->set_margin_bottom(4);
 
-    auto step_button = Gtk::make_managed<Gtk::Button>(_("Add step"));
+    auto step_button = make_icon_button(_("Add step"), Icon::Steps);
     step_button->set_tooltip_text(
         _("Copy the current step, without its arrows, into a new step (Alt+N)"));
     step_button->signal_clicked().connect([this] { Origami::add_step(_desktop); });
@@ -282,28 +382,34 @@ OrigamiToolsPanel::OrigamiToolsPanel()
 
     add(*buttons);
 
-    auto bisectors = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_HORIZONTAL, 4);
-    bisectors->set_homogeneous(true);
-    bisectors->set_margin_bottom(4);
+    auto constructions_heading = Gtk::make_managed<Gtk::Label>();
+    constructions_heading->set_markup("<b>" + Glib::Markup::escape_text(_("Constructions")) + "</b>");
+    constructions_heading->set_halign(Gtk::ALIGN_START);
+    constructions_heading->set_margin_top(2);
+    constructions_heading->set_margin_bottom(2);
+    add(*constructions_heading);
 
-    auto angle_button = Gtk::make_managed<Gtk::Button>(_("Angle bisector"));
+    auto constructions = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL, 2);
+    constructions->set_margin_start(8);
+    constructions->set_margin_bottom(8);
+
+    auto angle_button = make_icon_button(_("Angle bisector"), Icon::Angle);
     angle_button->set_tooltip_text(
         _("Click three points a, b, c, then where the line ends: it runs from b along the bisector of "
           "angle abc, in the style of the line picked last (Alt+B)"));
     angle_button->signal_clicked().connect(
         [this] { Origami::start_bisector(_desktop, Origami::BisectorKind::Angle); });
-    bisectors->add(*angle_button);
+    constructions->add(*angle_button);
 
-    auto perpendicular_button = Gtk::make_managed<Gtk::Button>(_("Perpendicular bisector"));
+    auto perpendicular_button = make_icon_button(_("Perpendicular bisector"), Icon::Perpendicular);
     perpendicular_button->set_tooltip_text(
         _("Click two points a, b, then where the line ends: it runs from their midpoint along the "
           "perpendicular bisector of ab, in the style of the line picked last (Alt+P)"));
     perpendicular_button->signal_clicked().connect(
         [this] { Origami::start_bisector(_desktop, Origami::BisectorKind::Perpendicular); });
-    bisectors->add(*perpendicular_button);
+    constructions->add(*perpendicular_button);
 
-    add(*bisectors);
-
+    add(*constructions);
     std::string category;
     Gtk::Box *section = nullptr;
     Gtk::Box *more = nullptr;

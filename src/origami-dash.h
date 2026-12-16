@@ -14,9 +14,16 @@
 #ifndef INKSCAPE_ORIGAMI_DASH_H
 #define INKSCAPE_ORIGAMI_DASH_H
 
+#include <string>
+#include <vector>
+
 class SPDocument;
 
 namespace Inkscape::Origami {
+
+/// The dash lengths a fold line of this kind ("valleyFold", "smallMountainFold", ...) is drawn with:
+/// fitted to its length, in the units of the length and stroke width given. Empty for any other kind.
+std::vector<double> fold_dashes(std::string const &kind, double length, double width);
 
 /// Keep the dash patterns of @a doc's fold lines fitted to their lengths from now on.
 void watch_fold_dashes(SPDocument *doc);

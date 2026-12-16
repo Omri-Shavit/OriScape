@@ -519,6 +519,56 @@ void set_tool_color(SPDesktop *desktop, Tool const &tool, std::string const &col
     state().changed.emit();
 }
 
+namespace {
+
+bool is_fold_style(Tool const &tool)
+{
+    return tool.key == "valley" || tool.key == "mountain" || tool.key == "smallValley" ||
+           tool.key == "smallMountain";
+}
+
+/// Whether picking @a to while something drawn with @a from is selected should swap it for a new
+/// object in the new style: a fold for another fold or a crease, or a paper for another paper.
+bool replaces(Tool const &from, Tool const &to)
+{
+    if (&from == &to) {
+        return false;
+    }
+    if (is_fold_style(from)) {
+        return is_fold_style(to) || to.key == "crease";
+    }
+    return from.isPaper() && to.isPaper();
+}
+
+/// A copy of @a item drawn with @a tool, named after it, put where the item was; the item goes.
+Inkscape::XML::Node *replace_with(SPDesktop *desktop, SPItem *item, Tool const &tool)
+{
+    auto doc = desktop->getDocument();
+    auto const old_repr = item->getRepr();
+    auto const parent = old_repr->parent();
+    auto const scope = naming_scope(item);
+
+    auto repr = old_repr->duplicate(doc->getReprDoc());
+    // Tool styles are in px, so their lengths need the item's user units.
+    SPCSSAttr *css = sp_repr_css_attr_new();
+    sp_repr_css_attr_add_from_string(css, tool.style.c_str());
+    if (double const ex = item->i2doc_affine().inverse().descrim(); ex != 0 && ex != 1) {
+        sp_css_attr_scale(css, ex);
+    }
+    sp_repr_css_set(repr, css, "style");
+    sp_repr_css_attr_unref(css);
+    if (tool.isPaper()) {
+        ensure_def(doc, tool.swatch);
+    }
+    name_in_step(scope, repr, tool);
+    parent->addChild(repr, old_repr); // right above the old one, so it keeps its place in the stack
+    sp_repr_unparent(old_repr);
+    Inkscape::GC::release(repr);
+    return repr;
+}
+
+} // namespace
+
 void pick(SPDesktop *desktop, Tool const *tool)
 {
     cancel_fold(); // reaching for a tool is not the click the fold command is waiting for
@@ -556,6 +606,32 @@ void pick(SPDesktop *desktop, Tool const *tool)
     auto const current = get_active_tool(desktop);
     bool const drawing = current == "Pen" || current == "Pencil";
     auto selection = desktop->getSelection();
+
+    // Picking a style with something of another style selected swaps it for a new object in the
+    // style that was picked: same shape, same place in the stack, new name. While drawing, the
+    // selection is only the last path drawn, which is not what the user is reaching to change.
+    bool replaced = false;
+    if (!drawing) {
+        std::vector<SPItem *> chosen;
+        for (auto const item : selection->items()) {
+            chosen.push_back(item);
+        }
+        std::vector<Inkscape::XML::Node *> made;
+        for (auto const item : chosen) {
+            auto const from = is<SPUse>(item) ? nullptr : tool_of(item);
+            if (from && replaces(*from, *tool)) {
+                made.push_back(replace_with(desktop, item, *tool));
+            }
+        }
+        if (!made.empty()) {
+            selection->clear();
+            for (auto const repr : made) {
+                selection->add(repr);
+            }
+            replaced = true;
+        }
+    }
+
     // While drawing, the selection is just the last path drawn, which keeps its own style. A
     // selected step is different: it says where the next object goes, so it stays selected.
     if (drawing) {
@@ -589,7 +665,7 @@ void pick(SPDesktop *desktop, Tool const *tool)
     prefs->setBool("/tools/freehand/pen/usecurrent", true);
     prefs->setBool("/tools/freehand/pencil/usecurrent", true);
 
-    if (changed || restyle) {
+    if (changed || restyle || replaced) {
         DocumentUndo::done(doc, Glib::ustring::compose(_("Origami tool: %1"), tool->name), "");
     }
     if (!drawing) {
