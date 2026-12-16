@@ -716,7 +716,15 @@ void pick(SPDesktop *desktop, Tool const *tool)
     // selected step says where the next object goes, so it is not something to restyle either.
     Inkscape::ObjectSet targets(desktop);
     for (auto item : selection->items()) {
-        if (!is<SPUse>(item) && !step_number(item)) {
+        if (is<SPUse>(item) || step_number(item)) {
+            continue;
+        }
+        // Paper stays paper: a line or arrow style would turn it into an unfilled outline. Paper
+        // to paper is handled above as a swap.
+        if (auto const from = tool_of(item); from && from->isPaper() && !tool->isPaper()) {
+            continue;
+        }
+        {
             targets.add(item);
         }
     }

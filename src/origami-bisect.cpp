@@ -23,7 +23,9 @@
 #include "message-stack.h"
 #include "origami-dash.h"
 #include "origami-fold.h"
+#include "object/sp-namedview.h"
 #include "origami-tools.h"
+#include "snap.h"
 #include "svg/svg-color.h"
 #include "xml/repr.h"
 
@@ -251,13 +253,26 @@ void cancel_bisector()
     b.tool = nullptr;
 }
 
+namespace {
+/// The pointer position in document coordinates, snapped when snapping is on.
+Geom::Point snapped_point(SPDesktop *desktop, Geom::Point const &world)
+{
+    auto p = desktop->w2d(world);
+    auto &m = desktop->getNamedView()->snap_manager;
+    m.setup(desktop);
+    m.freeSnapReturnByRef(p, Inkscape::SNAPSOURCE_NODE_HANDLE);
+    m.unSetup();
+    return p * desktop->dt2doc();
+}
+} // namespace
+
 bool bisect_on_motion(SPDesktop *desktop, Geom::Point const &world)
 {
     auto &b = bisector();
     if (!b.active || b.desktop != desktop) {
         return false;
     }
-    b.hover = desktop->w2d(world) * desktop->dt2doc();
+    b.hover = snapped_point(desktop, world);
     b.hovering = true;
     refresh(b);
     return false; // the pointer is still the active tool's to use
@@ -276,7 +291,7 @@ bool bisect_on_button_press(SPDesktop *desktop, Geom::Point const &world, unsign
     if (button != 1) {
         return false;
     }
-    auto const point = desktop->w2d(world) * desktop->dt2doc();
+    auto const point = snapped_point(desktop, world);
 
     if (b.aimed) {
         auto const end = project(b, point);
