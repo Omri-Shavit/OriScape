@@ -108,7 +108,7 @@ jobs:
 
   macos:
     if: ${{ inputs.platform == '' || inputs.platform == 'all' || inputs.platform == 'macos' }}
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     continue-on-error: true   # experimental: not yet verified
     steps:
       - uses: actions/checkout@v4
@@ -149,8 +149,8 @@ jobs:
           EOF
           dylibbundler -od -b -x "$APP/Contents/MacOS/inkscape-bin" -d "$APP/Contents/Resources/lib" -p @executable_path/../Resources/lib
           mkdir out
-          create-dmg --volname OriScape "out/OriScape-$v-macos-arm64.dmg" "$APP" || \
-            hdiutil create -volname OriScape -srcfolder "$APP" -ov -format UDZO "out/OriScape-$v-macos-arm64.dmg"
+          create-dmg --volname OriScape "out/OriScape-$v-macos-$(uname -m).dmg" "$APP" || \
+            hdiutil create -volname OriScape -srcfolder "$APP" -ov -format UDZO "out/OriScape-$v-macos-$(uname -m).dmg"
       - uses: actions/upload-artifact@v4
         with: { name: macos, path: out/*.dmg }
 
